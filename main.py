@@ -78,9 +78,17 @@ def assemble(ai: dict, news: dict, yt: dict, today: str, issues: list[str]) -> d
     }
 
 
+def clean_env():
+    """비밀값 앞뒤의 공백·보이지 않는 글자(BOM) 제거."""
+    for k in ("KV_REST_API_URL", "KV_REST_API_TOKEN", "KAKAO_REST_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "DASHBOARD_URL"):
+        if os.environ.get(k):
+            os.environ[k] = os.environ[k].strip().lstrip("﻿").strip()
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     load_local_env()
+    clean_env()
     now = datetime.now(KST)
     today = now.strftime("%Y-%m-%d")
     issues: list[str] = []

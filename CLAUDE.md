@@ -50,7 +50,16 @@
 - [x] Vercel 배포: https://thinkinglab-briefing.vercel.app (프로젝트 thinkinglab-briefing, 팀 yves82-5985)
 - [x] GitHub 비밀값 CLAUDE_CODE_OAUTH_TOKEN, KAKAO_REST_API_KEY / 변수 DASHBOARD_URL 등록 (gh, GH_TOKEN)
 - [x] 카카오 제품 링크 관리에 웹 도메인 등록 (원장님)
-- [ ] Upstash 연결 → vercel env pull → KV 비밀값 GitHub 등록 → 재배포 → 카톡 시험
+- [x] Upstash 연결 (원장님) → vercel env pull(web/.env.local) → KV 비밀값 GitHub 등록 → 재배포
+- [x] 카카오 refresh token을 Redis(kakao:refresh_token)에 저장
+- [x] 로컬 전체 실행 → 대시보드에 실제 브리핑 표시, 카톡 리스트 형식 발송 성공 (2026-12-09)
+- [ ] GitHub Actions 수동 실행 결과 확인 (run 48308037976)
+
+## 다시 할 때 쓰는 명령 (scratchpad가 지워졌으면 다시 만들기)
+- 비밀값 읽기: 비밀값.env + web/.env.local 을 환경변수로 (값 출력 금지)
+- 배포: web 폴더에서 `vercel deploy --prod --yes --token <VERCEL_TOKEN>`
+- GitHub 비밀값: `<값> | gh secret set 이름 -R yves82-sys/briefing` (GH_TOKEN 환경변수)
+- 수동 실행: `gh workflow run daily-briefing.yml -R yves82-sys/briefing`
 - [ ] AI 요약 (원장님: claude setup-token 승인)
 - [ ] 카톡 발송 (원장님: 클라이언트 시크릿 OFF)
 - [ ] Vercel 배포 + Upstash (원장님: 가입·승인·연결)
