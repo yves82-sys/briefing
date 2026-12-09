@@ -53,7 +53,8 @@
 - [x] Upstash 연결 (원장님) → vercel env pull(web/.env.local) → KV 비밀값 GitHub 등록 → 재배포
 - [x] 카카오 refresh token을 Redis(kakao:refresh_token)에 저장
 - [x] 로컬 전체 실행 → 대시보드에 실제 브리핑 표시, 카톡 리스트 형식 발송 성공 (2026-12-09)
-- [ ] GitHub Actions 수동 실행 결과 확인 (run 48308037976)
+- [x] GitHub Actions 수동 실행 성공 (run 48308549669): 수집→AI→저장→카톡 리스트 발송. 매일 06:40 KST 자동 실행
+- 주의: PowerShell에서 `값 | gh secret set`으로 넣으면 앞에 BOM이 붙음 → `--body` 사용. main.py clean_env()가 BOM 제거
 
 ## 다시 할 때 쓰는 명령 (scratchpad가 지워졌으면 다시 만들기)
 - 비밀값 읽기: 비밀값.env + web/.env.local 을 환경변수로 (값 출력 금지)
