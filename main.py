@@ -355,9 +355,35 @@ def render_dashboard(briefing: dict, date_str: str) -> None:
 # ----------------------------------------------------------
 # 4) 카카오톡 '나에게 보내기'
 # ----------------------------------------------------------
+TOKEN_FILE = ROOT / "kakao_refresh.enc"
+
+
+def _token_cipher():
+    """카카오 토큰을 암호화할 열쇠. GitHub 비밀값(클라이언트 시크릿)으로 만들어서 공개 저장소에 올려도 안전해요."""
+    import base64
+    import hashlib
+    from cryptography.fernet import Fernet
+
+    secret = os.environ.get("KAKAO_CLIENT_SECRET", "")
+    if not secret:
+        return None
+    key = base64.urlsafe_b64encode(hashlib.sha256(("thinkinglab-briefing:" + secret).encode()).digest())
+    return Fernet(key)
+
+
+def load_refresh_token() -> str:
+    cipher = _token_cipher()
+    if cipher and TOKEN_FILE.exists():
+        try:
+            return cipher.decrypt(TOKEN_FILE.read_bytes()).decode()
+        except Exception:
+            print("  ! 저장된 카카오 토큰을 읽지 못해 GitHub 비밀값의 토큰을 써요.")
+    return os.environ["KAKAO_REFRESH_TOKEN"]
+
+
 def kakao_refresh_access_token() -> str:
     rest_key = os.environ["KAKAO_REST_API_KEY"]
-    refresh_token = os.environ["KAKAO_REFRESH_TOKEN"]
+    refresh_token = load_refresh_token()
     data = {"grant_type": "refresh_token", "client_id": rest_key, "refresh_token": refresh_token}
     if os.environ.get("KAKAO_CLIENT_SECRET"):
         data["client_secret"] = os.environ["KAKAO_CLIENT_SECRET"]
@@ -366,7 +392,7 @@ def kakao_refresh_access_token() -> str:
         raise RuntimeError(f"카카오 토큰 갱신 실패: {resp.text}")
     tok = resp.json()
 
-    # 리프레시 토큰은 약 2달마다 새로 발급돼요. 새 토큰이 오면 GitHub 비밀값에 자동 저장.
+    # 리프레시 토큰은 약 2달마다 새로 발급돼요. 새 토큰이 오면 암호화해서 저장소에 자동 저장.
     new_refresh = tok.get("refresh_token")
     if new_refresh and new_refresh != refresh_token:
         save_new_refresh_token(new_refresh)
@@ -374,11 +400,12 @@ def kakao_refresh_access_token() -> str:
 
 
 def save_new_refresh_token(token: str) -> None:
-    if os.environ.get("GITHUB_ACTIONS") and os.environ.get("GH_TOKEN"):
-        r = subprocess.run(["gh", "secret", "set", "KAKAO_REFRESH_TOKEN", "--body", token],
-                           capture_output=True, text=True)
-        print("  - 새 카카오 리프레시 토큰을 GitHub에 저장했어요." if r.returncode == 0
-              else f"  ! 새 리프레시 토큰 저장 실패: {r.stderr.strip()}")
+    cipher = _token_cipher()
+    if os.environ.get("GITHUB_ACTIONS") and cipher:
+        TOKEN_FILE.write_bytes(cipher.encrypt(token.encode()))
+        print("  - 새 카카오 토큰을 암호화해서 저장했어요. (자동 갱신)")
+    elif os.environ.get("GITHUB_ACTIONS"):
+        print("  ! KAKAO_CLIENT_SECRET이 없어 새 토큰을 저장하지 못했어요. 두 달 안에 kakao_setup.py를 다시 해주세요.")
     else:
         local = ROOT / "kakao_token.json"
         info = json.loads(local.read_text(encoding="utf-8")) if local.exists() else {}
