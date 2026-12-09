@@ -148,6 +148,7 @@ def main():
     b = assemble(ai, news, yt, today, issues, supports)
     b["schools"] = {**school, "brief": ai.get("school_brief", []), "names": [s["name"] for s in config.SCHOOLS]}
     b["front_topics"] = config.FRONT_TOPICS
+    b["marketing_todo"] = ai.get("marketing_todo", [])
 
     (ROOT / "last_briefing.json").write_text(json.dumps(b, ensure_ascii=False, indent=2), encoding="utf-8")
     if store.enabled():

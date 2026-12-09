@@ -84,12 +84,15 @@ YOUTUBE_QUERIES = ["학원 마케팅", "공부방 홍보 방법", "교습소 블
 MUST_CHANNEL = "이상한마케팅"  # 추천 영상 중 최소 1개는 이 채널에서
 MUST_CHANNEL_QUERIES = ["이상한마케팅", "이상한마케팅 학원 마케팅", "이상한마케팅 교육업 마케팅"]
 
-# 우리동네 초등학교 (나이스 학교코드, 홈페이지). 학교를 바꾸려면 여기만 고치면 돼요.
+# 수업 듣는 학생들의 초등학교 (나이스 학교코드, 홈페이지). 학교를 바꾸려면 여기만 고치면 돼요.
 SCHOOLS = [
-    {"name": "내발산초", "code": "7081430", "home": "https://nbs.sen.es.kr"},
     {"name": "발산초", "code": "7081441", "home": "https://balsan.sen.es.kr"},
-    {"name": "우장초", "code": "7081470", "home": "https://ujang.sen.es.kr"},
+    {"name": "내발산초", "code": "7081430", "home": "https://nbs.sen.es.kr"},
     {"name": "수명초", "code": "7081448", "home": "https://sumyeong.sen.es.kr"},
+    {"name": "화일초", "code": "7081481", "home": "https://hwail.sen.es.kr"},
+    {"name": "탑산초", "code": "7081479", "home": "https://top.sen.es.kr"},
+    {"name": "유석초", "code": "7081483", "home": "https://yooseok.sen.es.kr"},
+    {"name": "우장초", "code": "7081470", "home": "https://ujang.sen.es.kr"},
     {"name": "공항초", "code": "7081428", "home": "https://konghang.sen.es.kr"},
 ]
 

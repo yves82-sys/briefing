@@ -76,8 +76,31 @@ export default function Briefing({ b, dates }) {
         </ol>
       </section>
 
+      {b.marketing_todo?.length > 0 && (
+        <section id="todo" className="card todo-card">
+          <h2>
+            ✅ 오늘의 마케팅 할 일{" "}
+            <small>약 {b.marketing_todo.reduce((n, t) => n + (t.minutes || 0), 0)}분</small>
+          </h2>
+          {b.marketing_todo.map((t, i) => (
+            <div key={i} className="todo-item">
+              <div className="check">{i + 1}</div>
+              <div>
+                <b>{t.task}</b>
+                <div className="src">
+                  {t.channel} · {t.minutes}분
+                </div>
+                <p className="body small">{t.how}</p>
+                <div className="why">왜 오늘? {t.why}</div>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
       <nav className="chips">
-        {b.schools && <a href="#schools" className="chip">🏫 우리동네 학교</a>}
+        {b.marketing_todo?.length > 0 && <a href="#todo" className="chip">✅ 오늘 할 일</a>}
+        {b.schools && <a href="#schools" className="chip">🏫 우리 학생들 학교</a>}
         {front.map((s) => (
           <a key={s.topic} href={`#${sectionId(s.topic)}`} className="chip">
             {s.emoji} {s.topic} <span>{s.articles.length}</span>
@@ -97,7 +120,7 @@ export default function Briefing({ b, dates }) {
       {b.schools && (
         <section id="schools" className="topic">
           <h2>
-            🏫 우리동네 학교 <small>{(b.schools.names || []).join(" · ")}</small>
+            🏫 우리 학생들 학교 <small>{(b.schools.names || []).join(" · ")}</small>
           </h2>
           {b.schools.brief?.length > 0 && (
             <div className="card hero">

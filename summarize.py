@@ -40,6 +40,17 @@ SCHEMA = {
             "why": {"type": "string"},
             "steps": {"type": "array", "minItems": 3, "maxItems": 5, "items": {"type": "string"}},
         }, "required": ["title", "why", "steps"]},
+        "marketing_todo": {
+            "type": "array", "minItems": 3, "maxItems": 3,
+            "description": "원장님이 오늘 직접 해야 할 마케팅 3가지. 합쳐서 30분 안에 끝나게",
+            "items": {"type": "object", "properties": {
+                "task": {"type": "string", "description": "할 일 한 줄"},
+                "channel": {"type": "string", "description": "네이버 블로그/플레이스/인스타/카카오톡 채널/학부모 카톡 등"},
+                "how": {"type": "string", "description": "바로 따라 할 수 있게 구체적으로 (예시 문구 포함)"},
+                "minutes": {"type": "integer", "description": "예상 소요 시간(분)"},
+                "why": {"type": "string", "description": "오늘 이걸 하는 이유 (오늘 학교 일정·뉴스·시기 근거)"},
+            }, "required": ["task", "channel", "how", "minutes", "why"]},
+        },
         "school_brief": {
             "type": "array", "minItems": 1, "maxItems": 4,
             "description": "우리동네 학교 학사일정·가정통신문에서 교습소가 알아야 할 점과 할 일. 입력에 있는 일정·제목만 근거로",
@@ -84,7 +95,8 @@ SCHEMA = {
             }, "required": ["id", "reason"]},
         },
     },
-    "required": ["top3", "summary", "sections", "tip", "videos", "reels_ideas", "weekly_reels", "supports", "school_brief"],
+    "required": ["top3", "summary", "sections", "tip", "videos", "reels_ideas", "weekly_reels", "supports",
+                 "school_brief", "marketing_todo"],
 }
 
 
@@ -105,6 +117,9 @@ def build_prompt(news: dict, yt: dict, recent_videos: list[str], today: str,
         ("- 오늘은 월요일이니 weekly_reels에 이번 주 촬영·업로드할 릴스 4개를 요일별로 기획하세요. reels_ideas와 겹쳐도 됩니다."
          if monday else "- 오늘은 월요일이 아니니 weekly_reels는 빈 배열로 두세요."),
         "- supports: 후보 공고 중 서울 강서구 소상공인·교육서비스업 1인 교습소가 신청 대상이 될 만한 것만 고르세요. 제조·수출·기술·농업·특정 업종 전용은 빼세요. 없으면 빈 배열.",
+        "- marketing_todo: 원장님이 오늘 꼭 할 마케팅 3가지. 오늘 학교 일정(방학·시험·행사), 오늘 뉴스, 마케팅 팁, 릴스 아이디어와 연결하고, "
+        "블로그·플레이스·인스타·학부모 안내 등 채널을 나눠서, 1인 운영이라 합쳐 30분 안에 끝나게. 바로 쓸 수 있는 예시 문구를 넣으세요.",
+        "- 학교 소식은 '수업 듣는 학생들의 학교'입니다. 이 학교 학부모가 곧 우리 고객이에요.",
         "- school_brief: 우리동네 학교 학사일정·가정통신문을 보고, 방학·시험·행사 시기에 맞춰 교습소가 할 일(특강 일정, 학부모 안내, 수업 시간 조정 등)을 1~4줄로.",
         "- summary(3줄 요약)는 학교 소식·교육지원청·지역 상권·업종 트렌드·주변 과학교육을 우선으로.",
         "- top3는 카톡에 들어갈 핵심 3가지입니다. 마감 7일 이내 해당 지원사업이 있으면 1개를 넣고, 나머지는 뉴스·마케팅(월요일엔 이번 주 릴스 기획)으로.",
