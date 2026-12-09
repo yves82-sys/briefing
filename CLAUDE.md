@@ -1,0 +1,55 @@
+# 씽킹랩 데일리 브리핑 봇 — 작업 기록
+
+원장님(코딩 처음)과 함께 만드는 카톡 브리핑 봇. 다음에 이어서 할 때 이 파일부터 읽기.
+
+## 원장님 가게
+- 씽킹랩 사고력과학실험 (1인 초등 과학교습소), 서울 강서구 내발산동
+- 주 고객: 초등학생 / 과학에 관심 있는 학부모
+- 브리핑 이름: 씽킹랩 데일리 브리핑
+- 가게 상세 정보는 `config.py`의 SHOP_PROFILE
+
+## 원래 요청 절차 (반드시 이대로)
+- 뉴스: 구글 뉴스 RSS (키 불필요, 최근 2일). news.google.com 링크는 원문 주소로 변환. 대시보드엔 전문 금지, AI 요약 + 원문 링크만.
+- 분야: 지역 상권 / 업종 트렌드 / 원가 / 정책·지원금 / 플랫폼 / 마케팅 / 업계 동향
+- 기사마다: 상세 요약 4~6문장, 핵심 포인트, 사장님께 미치는 영향, 오늘 해볼 일, 원문 링크
+- 마케팅: 오늘의 팁(단계 포함), 추천 유튜브 3개(최소 1개는 '이상한마케팅' 채널, 7일 내 중복 피함), 참고 채널('이상한마케팅' 맨 앞), 필수 도구 링크
+- 유튜브: 검색 결과 페이지에서 읽기(키 불필요). '이상한마케팅'은 따로 검색, 채널명 정확히 일치만. AI가 빠뜨리면 프로그램이 1개 넣기, 없으면 비우고 문제 목록에 기록.
+- AI: Claude **구독** 사용 (API 키 아님). `claude -p --model sonnet --output-format json --json-schema ...`. 분야별 후보 약 20건. `--bare` 쓰지 말 것.
+- 자동 실행: GitHub Actions 예약 실행(알람시계 역할만). 인증은 `claude setup-token` 토큰 → CLAUDE_CODE_OAUTH_TOKEN.
+- 대시보드: Next.js → Vercel(무료) 배포. 저장은 Vercel Storage의 Upstash Redis(무료, Prefix KV, Sensitive 끔).
+- 카톡: 나에게 보내기, REST API 키 1개만. 리스트 템플릿 + [전문보기], 실패 시 텍스트로 재전송. 토큰 저장·자동 갱신.
+- 카카오 콘솔: 클라이언트 시크릿(카카오 로그인) **OFF**. 링크 도메인은 앱 → 제품 링크 관리 → 웹 도메인.
+- 키·토큰 값은 채팅/화면에 출력 금지. 원장님이 메모장으로 파일에 직접 붙여넣기.
+- PowerShell 5.1 스크립트에 한글 있으면 UTF-8 BOM.
+
+## 구조 (2026-12-09 재설계)
+- `web/` : Next.js 대시보드 (Vercel 배포). Redis에서 브리핑을 읽어 보여줌. 환경변수 없으면 샘플 데이터.
+- 루트 파이썬 : `main.py`(전체 실행), `collect.py`(뉴스·유튜브), `summarize.py`(claude -p), `store.py`(Upstash), `kakao.py`, `config.py`, `tips.py`, `kakao_setup.py`
+- `.github/workflows/daily-briefing.yml` : 매일 06:40 KST 실행
+- Redis 키: `briefing:latest`, `briefing:<날짜>`, `briefing:dates`(정렬집합), `kakao:refresh_token`, `youtube:recent`
+- 비밀값 파일: `비밀값.env` (git 제외). GitHub에는 `gh secret set -f`로 올림.
+
+## 계정·주소
+- GitHub 저장소: yves82-sys/briefing (공개)
+- 카카오 앱: 씽킹랩 브리핑 (ID 1686682), 리다이렉트 URI http://localhost:8080
+
+## 설치된 도구 (이 PC)
+- Python 3.12 (`%LOCALAPPDATA%\Programs\Python\Python312\python.exe`), Git, Node.js 26, Claude Code CLI, Vercel CLI, GitHub CLI(gh)
+- 새 셸에서 PATH가 안 잡히면 `C:\Program Files\nodejs`, `%APPDATA%\npm`, `C:\Program Files\GitHub CLI` 추가
+
+## 진행 상황
+- [x] 1차로 잘못 만든 것(AI 없음, GitHub Pages) 점검 → 원래 절차로 재설계 결정
+- [x] 프로그램 설치
+- [x] 옛 파일 삭제 (templates/, docs/, 설정안내.md, tips.py, 옛 main.py)
+- [x] Next.js 코드 작성 (web/). 로컬 npm install은 OneDrive 때문에 너무 느려서 안 함 → Vercel 서버에서 빌드
+- [x] 실제 뉴스·유튜브 수집 확인 (7분야 후보 충분, 이상한마케팅 후보 28개). 원가 분야만 5건으로 적음
+- [x] 구글 뉴스 원문 주소 변환은 보안 검사에 막혀 포기 → 구글 뉴스 링크(누르면 원문 이동) + RSS 소개글 사용
+- [ ] 원장님: 비밀값.env에 REST API 키·Claude 토큰 붙여넣기, Vercel·GitHub 로그인 승인
+- [ ] AI 요약 (원장님: claude setup-token 승인)
+- [ ] 카톡 발송 (원장님: 클라이언트 시크릿 OFF)
+- [ ] Vercel 배포 + Upstash (원장님: 가입·승인·연결)
+- [ ] GitHub 알람시계 + 비밀값 + 카톡 도착 확인
+
+## 주의 (지난 실수)
+- 2026-12-09: 카카오 콘솔 화면 글을 읽다가 REST API 키·시크릿이 작업 기록에 찍힘. 콘솔에서 get_page_text 쓰지 말 것.
+- "클로드 api 안쓸거야" = 유료 API 대신 구독 쓰자는 뜻이었음.

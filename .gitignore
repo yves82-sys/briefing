@@ -1,4 +1,13 @@
-# 비밀값이 들어있는 파일 - 절대 GitHub에 올리지 않기
+# 비밀값 (절대 올리지 않기)
+비밀값.env
 kakao_token.json
 .env
+.env*.local
+
+# 자동으로 생기는 파일
 __pycache__/
+last_briefing.json
+web/node_modules/
+web/.next/
+web/.vercel/
+.vercel/
