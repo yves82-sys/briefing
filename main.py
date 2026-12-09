@@ -9,6 +9,7 @@
 import json
 import os
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -36,7 +37,21 @@ def load_local_env():
                         os.environ[k.strip()] = v
 
 
-def assemble(ai: dict, news: dict, yt: dict, today: str, issues: list[str]) -> dict:
+def pick_supports(ai: dict, supports: list[dict], today: str) -> list[dict]:
+    """AI가 고른 공고만, 마감 임박한 순서로."""
+    pool = {s["id"]: s for s in supports}
+    t = datetime.strptime(today, "%Y-%m-%d")
+    out = []
+    for x in ai.get("supports", []):
+        s = pool.get(x["id"])
+        if not s or s["id"] in [o["id"] for o in out]:
+            continue
+        dday = (datetime.strptime(s["end"], "%Y-%m-%d") - t).days if s["end"] else None
+        out.append({**s, "reason": x["reason"], "dday": dday})
+    return sorted(out, key=lambda s: (s["dday"] is None, s["dday"] if s["dday"] is not None else 0))
+
+
+def assemble(ai: dict, news: dict, yt: dict, today: str, issues: list[str], supports: list[dict]) -> dict:
     sections = []
     for topic in config.NEWS_TOPICS:
         sec = next((s for s in ai["sections"] if s["topic"] == topic), {"articles": []})
@@ -67,15 +82,37 @@ def assemble(ai: dict, news: dict, yt: dict, today: str, issues: list[str]) -> d
         else:
             issues.append(f"오늘은 '{config.MUST_CHANNEL}' 채널 영상이 검색되지 않았어요.")
 
+    trend = {v["id"]: v for v in yt.get("trend", [])}
+    ideas = []
+    for x in ai.get("reels_ideas", []):
+        ref = trend.get(x.get("ref_id", ""))
+        ideas.append({**x, "ref": {"title": ref["title"], "url": ref["url"], "channel": ref["channel"]} if ref else None})
+
     return {
         "date": today,
         "title": config.BRIEFING_NAME,
         "top3": ai["top3"],
         "summary": ai["summary"],
+        "weekly_reels": ai.get("weekly_reels", []),
         "sections": sections,
-        "marketing": {"tip": ai["tip"], "videos": videos[:3], "channels": config.CHANNELS, "tools": config.TOOLS},
+        "supports": pick_supports(ai, supports, today),
+        "marketing": {"tip": ai["tip"], "reels_ideas": ideas, "videos": videos[:3],
+                      "channels": config.CHANNELS, "tools": config.TOOLS},
         "issues": issues,
     }
+
+
+def wait_until_send_time():
+    """GitHub 예약 실행일 때: 7시 30분(한국시간)까지 기다렸다가 보내요. 이미 지났으면 바로."""
+    if os.environ.get("GITHUB_EVENT_NAME") != "schedule":
+        return
+    hh, mm = config.SEND_TIME
+    now = datetime.now(KST)
+    target = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    wait = (target - now).total_seconds()
+    if 0 < wait < 3600:
+        print(f"  - {hh}시 {mm:02d}분까지 {int(wait // 60)}분 기다렸다 보내요")
+        time.sleep(wait)
 
 
 def clean_env():
@@ -93,14 +130,16 @@ def main():
     today = now.strftime("%Y-%m-%d")
     issues: list[str] = []
 
+    monday = now.weekday() == 0 or "--monday" in sys.argv
     news = collect.collect_news()
     yt = collect.collect_youtube()
+    supports = collect.collect_supports(today)
 
     recent = [r for r in store.recent_videos() if r["date"] >= (now - timedelta(days=7)).strftime("%Y-%m-%d")] \
         if store.enabled() else []
-    print("③ AI 요약 중... (몇 분 걸려요)")
-    ai = summarize.run_claude(summarize.build_prompt(news, yt, [r["id"] for r in recent], today))
-    b = assemble(ai, news, yt, today, issues)
+    print("④ AI 요약 중... (몇 분 걸려요)")
+    ai = summarize.run_claude(summarize.build_prompt(news, yt, [r["id"] for r in recent], today, supports, monday))
+    b = assemble(ai, news, yt, today, issues, supports)
 
     (ROOT / "last_briefing.json").write_text(json.dumps(b, ensure_ascii=False, indent=2), encoding="utf-8")
     if store.enabled():
@@ -109,14 +148,15 @@ def main():
             store.save_recent_videos(recent + [{"id": v["id"], "date": today} for v in b["marketing"]["videos"]])
         except Exception as e:
             print(f"  ! 최근 추천 영상 기록 실패(다음에 같은 영상이 나올 수 있어요): {type(e).__name__}")
-        print("④ 저장 완료 (Upstash)")
+        print("⑤ 저장 완료 (Upstash)")
     else:
-        print("④ 저장소 연결 전이라 last_briefing.json 파일로만 저장했어요")
+        print("⑤ 저장소 연결 전이라 last_briefing.json 파일로만 저장했어요")
 
     base = os.environ.get("DASHBOARD_URL", "").rstrip("/")
     if "--no-kakao" in sys.argv or not (base and os.environ.get("KAKAO_REST_API_KEY")):
-        print("⑤ 카톡은 건너뛰었어요")
+        print("⑥ 카톡은 건너뛰었어요")
     else:
+        wait_until_send_time()
         d = now
         title = f"☀️ {config.BRIEFING_NAME} {d.month}/{d.day}({'월화수목금토일'[d.weekday()]})"
         kakao.send_briefing(title, b["top3"], f"{base}/d/{today}")

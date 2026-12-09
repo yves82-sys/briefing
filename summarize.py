@@ -40,6 +40,37 @@ SCHEMA = {
             "why": {"type": "string"},
             "steps": {"type": "array", "minItems": 3, "maxItems": 5, "items": {"type": "string"}},
         }, "required": ["title", "why", "steps"]},
+        "reels_ideas": {
+            "type": "array", "minItems": 5, "maxItems": 5,
+            "description": "요즘 뜨는 과학실험 영상을 참고해 씽킹랩 수업에서 찍을 수 있는 릴스 아이디어",
+            "items": {"type": "object", "properties": {
+                "title": {"type": "string"},
+                "hook": {"type": "string", "description": "첫 3초 자막/장면"},
+                "how": {"type": "string", "description": "수업 중 촬영 방법 (아이 얼굴 노출 없이)"},
+                "class_link": {"type": "string", "description": "어떤 수업과 연결되는지"},
+                "ref_id": {"type": "string", "description": "참고한 뜨는 영상 id. 없으면 빈 문자열"},
+            }, "required": ["title", "hook", "how", "class_link", "ref_id"]},
+        },
+        "weekly_reels": {
+            "type": "array", "maxItems": 4,
+            "description": "월요일에만 4개, 다른 요일은 빈 배열",
+            "items": {"type": "object", "properties": {
+                "day": {"type": "string", "description": "촬영·업로드 요일 예: 화 촬영 / 수 업로드"},
+                "title": {"type": "string"},
+                "concept": {"type": "string"},
+                "shots": {"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 5},
+                "caption": {"type": "string", "description": "올릴 때 쓸 글"},
+                "hashtags": {"type": "array", "items": {"type": "string"}, "maxItems": 8},
+            }, "required": ["day", "title", "concept", "shots", "caption", "hashtags"]},
+        },
+        "supports": {
+            "type": "array", "maxItems": 8,
+            "description": "후보 공고 중 이 교습소(서울 강서구 소상공인, 교육서비스업, 1인 운영)가 실제로 신청할 만한 것만",
+            "items": {"type": "object", "properties": {
+                "id": {"type": "string"},
+                "reason": {"type": "string", "description": "왜 해당되는지 한 문장. 공고 제목에 근거"},
+            }, "required": ["id", "reason"]},
+        },
         "videos": {
             "type": "array", "minItems": 1, "maxItems": 3,
             "items": {"type": "object", "properties": {
@@ -48,13 +79,14 @@ SCHEMA = {
             }, "required": ["id", "reason"]},
         },
     },
-    "required": ["top3", "summary", "sections", "tip", "videos"],
+    "required": ["top3", "summary", "sections", "tip", "videos", "reels_ideas", "weekly_reels", "supports"],
 }
 
 
-def build_prompt(news: dict, yt: dict, recent_videos: list[str], today: str) -> str:
+def build_prompt(news: dict, yt: dict, recent_videos: list[str], today: str,
+                 supports: list[dict], monday: bool) -> str:
     lines = [
-        f"오늘은 {today}입니다. 아래 가게 원장님을 위한 아침 브리핑을 만들어 주세요.",
+        f"오늘은 {today}{' (월요일)' if monday else ''}입니다. 아래 가게 원장님을 위한 아침 브리핑을 만들어 주세요.",
         "", "## 가게 정보", config.SHOP_PROFILE.strip(), "",
         "## 규칙",
         "- 반드시 아래 후보 기사·후보 영상 중에서만 고르세요. id는 그대로 쓰세요.",
@@ -64,7 +96,11 @@ def build_prompt(news: dict, yt: dict, recent_videos: list[str], today: str) -> 
         f"- 추천 영상 3개 중 최소 1개는 '{config.MUST_CHANNEL}' 채널 후보에서, 오늘 고민·시기에 가장 맞는 것으로 고르세요.",
         f"- 최근 7일 안에 추천한 영상은 피하세요: {', '.join(recent_videos) or '없음'}",
         "- 마케팅 팁은 오늘 바로 따라 할 수 있는 단계로 쓰세요.",
-        "- top3는 카톡에 들어갈 핵심 3가지입니다. 2개는 뉴스, 1개는 마케팅 팁으로.",
+        "- reels_ideas 5개: '뜨는 과학실험 영상' 후보를 참고해, 정원 4명 해부·현미경·생명과학 실험 수업 중 원장님이 혼자 찍을 수 있는 것으로. 아이 얼굴은 나오지 않게.",
+        ("- 오늘은 월요일이니 weekly_reels에 이번 주 촬영·업로드할 릴스 4개를 요일별로 기획하세요. reels_ideas와 겹쳐도 됩니다."
+         if monday else "- 오늘은 월요일이 아니니 weekly_reels는 빈 배열로 두세요."),
+        "- supports: 후보 공고 중 서울 강서구 소상공인·교육서비스업 1인 교습소가 신청 대상이 될 만한 것만 고르세요. 제조·수출·기술·농업·특정 업종 전용은 빼세요. 없으면 빈 배열.",
+        "- top3는 카톡에 들어갈 핵심 3가지입니다. 마감 7일 이내 해당 지원사업이 있으면 1개를 넣고, 나머지는 뉴스·마케팅(월요일엔 이번 주 릴스 기획)으로.",
         "", "## 후보 기사",
     ]
     for topic, arts in news.items():
@@ -78,6 +114,12 @@ def build_prompt(news: dict, yt: dict, recent_videos: list[str], today: str) -> 
     lines.append("\n## 후보 영상 - 기타 채널")
     for v in yt["general"]:
         lines.append(f"- id={v['id']} | {v['title']} | {v['channel']} ({v['published']})")
+    lines.append("\n## 뜨는 과학실험 영상 (이번 주, 조회수 높은 순) - 릴스 아이디어 참고용")
+    for v in yt.get("trend", []):
+        lines.append(f"- id={v['id']} | {v['title']} | {v['channel']} | {v.get('views', '')}")
+    lines.append("\n## 후보 지원사업 공고 (서울·전국, 진행 중)")
+    for s in supports:
+        lines.append(f"- id={s['id']} | {s['title']} | {s['field']} | {s['org']} | 신청기간 {s['period']}")
     return "\n".join(lines)
 
 

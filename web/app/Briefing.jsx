@@ -32,7 +32,32 @@ export default function Briefing({ b, dates }) {
         </ol>
       </section>
 
+      {b.weekly_reels?.length > 0 && (
+        <section id="weekly" className="topic">
+          <h2>🎬 이번 주 릴스 4개 기획</h2>
+          {b.weekly_reels.map((r, i) => (
+            <div key={i} className="card reel">
+              <div className="label orange">{r.day}</div>
+              <h3>{r.title}</h3>
+              <p className="body">{r.concept}</p>
+              <ol className="steps">
+                {r.shots.map((s, j) => (
+                  <li key={j}>{s}</li>
+                ))}
+              </ol>
+              <div className="box caption">
+                <b>올릴 때 쓸 글</b>
+                <p>{r.caption}</p>
+                <p className="tags">{r.hashtags.map((h) => (h.startsWith("#") ? h : "#" + h)).join(" ")}</p>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
       <nav className="chips">
+        {b.weekly_reels?.length > 0 && <a href="#weekly" className="chip">🎬 이번 주 릴스</a>}
+        {b.supports && <a href="#supports" className="chip">📋 지원사업 <span>{b.supports.length}</span></a>}
         {(b.sections || []).map((s) => (
           <a key={s.topic} href={`#${sectionId(s.topic)}`} className="chip">
             {s.emoji} {s.topic} <span>{s.articles.length}</span>
@@ -78,6 +103,31 @@ export default function Briefing({ b, dates }) {
         </section>
       ))}
 
+      {b.supports && (
+        <section id="supports" className="topic">
+          <h2>📋 지원사업 공고 <small>마감 임박 순</small></h2>
+          {b.supports.length === 0 && <p className="empty">오늘은 우리 교습소에 해당하는 새 공고가 없어요.</p>}
+          {b.supports.length > 0 && (
+            <div className="card list supports">
+              {b.supports.map((s) => (
+                <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer">
+                  <span className={`dday${s.dday !== null && s.dday <= 7 ? " hot" : ""}`}>
+                    {s.dday === null ? "상시" : s.dday === 0 ? "D-day" : `D-${s.dday}`}
+                  </span>
+                  <div>
+                    <b>{s.title}</b>
+                    <div className="src">
+                      {s.org} · {s.period}
+                    </div>
+                    <div className="why">{s.reason}</div>
+                  </div>
+                </a>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       <section id="marketing" className="topic">
         <h2>📣 마케팅</h2>
         {m.tip && (
@@ -91,6 +141,29 @@ export default function Briefing({ b, dates }) {
               ))}
             </ol>
           </div>
+        )}
+
+        {m.reels_ideas?.length > 0 && (
+          <>
+            <h3 className="sub">🎥 오늘의 릴스 아이디어 5개</h3>
+            <p className="hint">요즘 뜨는 과학실험 영상을 참고했어요</p>
+            {m.reels_ideas.map((r, i) => (
+              <div key={i} className="card idea">
+                <div className="num">{i + 1}</div>
+                <div>
+                  <h3>{r.title}</h3>
+                  <p className="hook">“{r.hook}”</p>
+                  <p className="body small">{r.how}</p>
+                  <div className="src">수업 연결: {r.class_link}</div>
+                  {r.ref && (
+                    <a className="link small" href={r.ref.url} target="_blank" rel="noopener noreferrer">
+                      참고 영상: {r.ref.title} →
+                    </a>
+                  )}
+                </div>
+              </div>
+            ))}
+          </>
         )}
 
         <h3 className="sub">추천 유튜브 영상</h3>

@@ -3,13 +3,15 @@ name: 씽킹랩 데일리 브리핑
 
 on:
   schedule:
-    - cron: "40 21 * * *" # UTC 21:40 = 한국 06:40 (GitHub이 보통 조금 늦게 실행해요)
+    # UTC 21:45 = 한국 06:45에 시작 → 브리핑을 만든 뒤 7:30까지 기다렸다가 카톡 발송
+    # (GitHub이 시작을 몇 분~20분 늦게 하는 경우가 있어 여유를 둠)
+    - cron: "45 21 * * *"
   workflow_dispatch: # [Run workflow] 버튼으로 바로 실행
 
 jobs:
   briefing:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

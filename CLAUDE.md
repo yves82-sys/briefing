@@ -56,6 +56,13 @@
 - [x] GitHub Actions 수동 실행 성공 (run 48308549669): 수집→AI→저장→카톡 리스트 발송. 매일 06:40 KST 자동 실행
 - 주의: PowerShell에서 `값 | gh secret set`으로 넣으면 앞에 BOM이 붙음 → `--body` 사용. main.py clean_env()가 BOM 제거
 
+## 2차 수정 (2026-12-09, 원장님 요청)
+- 카톡 7:30 도착: cron 21:45 UTC(06:45) 시작 → main.wait_until_send_time()이 config.SEND_TIME(7:30)까지 대기 (예약 실행일 때만)
+- 매주 월요일: weekly_reels(이번 주 릴스 4개 기획) 대시보드 맨 위 + 카톡 top3 (테스트: `python main.py --monday`)
+- 매일: reels_ideas 5개 — 유튜브 이번 주 업로드 과학실험 영상(config.TREND_QUERIES, 조회수순) 참고
+- 지원사업: 기업마당 bizinfo 목록 HTML(키 불필요) → 서울·전국·진행 중만 → AI가 업종·지역 해당분 선택 → 마감 임박순, D-7 이내 주황 강조
+- 색감: 파랑 #1f5fbf + 주황 #f2811d (원장님이 실제 브랜드 색 코드 주면 web/app/globals.css 변경)
+
 ## 다시 할 때 쓰는 명령 (scratchpad가 지워졌으면 다시 만들기)
 - 비밀값 읽기: 비밀값.env + web/.env.local 을 환경변수로 (값 출력 금지)
 - 배포: web 폴더에서 `vercel deploy --prod --yes --token <VERCEL_TOKEN>`

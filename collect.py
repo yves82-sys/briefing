@@ -139,8 +139,10 @@ def _text(node) -> str:
     return "".join(r.get("text", "") for r in node.get("runs", []))
 
 
-def search_youtube(query: str, limit: int = 15) -> list[dict]:
+def search_youtube(query: str, limit: int = 15, this_week: bool = False) -> list[dict]:
     url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(query)
+    if this_week:
+        url += "&sp=EgIIAw%253D%253D"  # 이번 주에 올라온 영상만
     try:
         page = S.get(url, timeout=15, cookies={"CONSENT": "YES+1"}).text
     except Exception as e:
@@ -160,6 +162,7 @@ def search_youtube(query: str, limit: int = 15) -> list[dict]:
                     "title": _text(v.get("title")),
                     "channel": _text(v.get("ownerText")),
                     "published": _text(v.get("publishedTimeText")),
+                    "views": _text(v.get("viewCountText")),
                     "url": f"https://www.youtube.com/watch?v={v['videoId']}",
                 })
                 return
@@ -189,5 +192,61 @@ def collect_youtube() -> dict:
             if v["channel"] == config.MUST_CHANNEL and v["id"] not in mseen:
                 mseen.add(v["id"])
                 must.append(v)
-    print(f"  - 일반 후보 {len(general)}개, '{config.MUST_CHANNEL}' 후보 {len(must)}개")
-    return {"general": general[:30], "must": must[:20]}
+    trend, tseen = [], set()
+    for q in config.TREND_QUERIES:  # 요즘 뜨는 과학실험 영상 (릴스 아이디어 참고용)
+        for v in search_youtube(q, limit=12, this_week=True):
+            if v["id"] not in tseen:
+                tseen.add(v["id"])
+                trend.append(v)
+    trend.sort(key=lambda v: _views(v.get("views", "")), reverse=True)
+    print(f"  - 일반 후보 {len(general)}개, '{config.MUST_CHANNEL}' 후보 {len(must)}개, 뜨는 과학실험 {len(trend)}개")
+    return {"general": general[:30], "must": must[:20], "trend": trend[:20]}
+
+
+def _views(t: str) -> int:
+    """'조회수 12만회', '조회수 3.4천회', '1,234 views' → 숫자"""
+    m = re.search(r"([\d.,]+)\s*(만|천|억)?", t or "")
+    if not m:
+        return 0
+    n = float(m.group(1).replace(",", ""))
+    return int(n * {"천": 1e3, "만": 1e4, "억": 1e8}.get(m.group(2), 1))
+
+
+# ----------------------------------------------------------
+# 지원사업 공고 (기업마당 bizinfo.go.kr)
+# ----------------------------------------------------------
+REGION_TAG = re.compile(r"^\s*\[([^\]]+)\]")
+
+
+def collect_supports(today: str, pages: int = 10) -> list[dict]:
+    """최근 공고 중 서울·전국 대상이고 아직 마감 안 된 것만 후보로."""
+    print("③ 지원사업 공고 모으는 중...")
+    out = []
+    for p in range(1, pages + 1):
+        url = f"https://www.bizinfo.go.kr/web/lay1/bbs/S1T122C128/AS/74/list.do?rows=50&cpage={p}"
+        try:
+            page = S.get(url, timeout=20).text
+        except Exception as e:
+            print(f"  ! 기업마당 {p}쪽 실패: {type(e).__name__}")
+            continue
+        for row in re.findall(r"(?is)<tr[^>]*>(.*?)</tr>", page):
+            cells = [_clean(c) for c in re.findall(r"(?is)<td[^>]*>(.*?)</td>", row)]
+            link = re.search(r'href=\s*"([^"]*pblancId=([^"&]+))"', row)
+            if len(cells) < 6 or not link:
+                continue
+            field, title, period, org = cells[1], cells[2], cells[3], cells[4]
+            tag = REGION_TAG.match(title)
+            if tag and not any(w in tag.group(1) for w in ("서울", "전국")):
+                continue  # 다른 지역 공고
+            if re.search(r"(도|광역시|특별자치시|특별자치도|통합특별시)$", org) and "서울" not in org:
+                continue
+            dates = re.findall(r"\d{4}-\d{2}-\d{2}", period)
+            end = dates[-1] if dates else ""
+            if end and end < today:
+                continue
+            out.append({"id": link.group(2), "field": field, "title": title, "period": period,
+                        "org": org, "end": end,
+                        "url": "https://www.bizinfo.go.kr/sii/siia/selectSIIA200Detail.do?pblancId=" + link.group(2)})
+        time.sleep(1)
+    print(f"  - 서울·전국 대상 진행 중 공고 {len(out)}건")
+    return out[:80]
