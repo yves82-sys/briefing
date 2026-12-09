@@ -40,6 +40,11 @@ SCHEMA = {
             "why": {"type": "string"},
             "steps": {"type": "array", "minItems": 3, "maxItems": 5, "items": {"type": "string"}},
         }, "required": ["title", "why", "steps"]},
+        "school_brief": {
+            "type": "array", "minItems": 1, "maxItems": 4,
+            "description": "우리동네 학교 학사일정·가정통신문에서 교습소가 알아야 할 점과 할 일. 입력에 있는 일정·제목만 근거로",
+            "items": {"type": "string"},
+        },
         "reels_ideas": {
             "type": "array", "minItems": 5, "maxItems": 5,
             "description": "요즘 뜨는 과학실험 영상을 참고해 씽킹랩 수업에서 찍을 수 있는 릴스 아이디어",
@@ -79,12 +84,12 @@ SCHEMA = {
             }, "required": ["id", "reason"]},
         },
     },
-    "required": ["top3", "summary", "sections", "tip", "videos", "reels_ideas", "weekly_reels", "supports"],
+    "required": ["top3", "summary", "sections", "tip", "videos", "reels_ideas", "weekly_reels", "supports", "school_brief"],
 }
 
 
 def build_prompt(news: dict, yt: dict, recent_videos: list[str], today: str,
-                 supports: list[dict], monday: bool) -> str:
+                 supports: list[dict], monday: bool, schools: dict) -> str:
     lines = [
         f"오늘은 {today}{' (월요일)' if monday else ''}입니다. 아래 가게 원장님을 위한 아침 브리핑을 만들어 주세요.",
         "", "## 가게 정보", config.SHOP_PROFILE.strip(), "",
@@ -100,6 +105,8 @@ def build_prompt(news: dict, yt: dict, recent_videos: list[str], today: str,
         ("- 오늘은 월요일이니 weekly_reels에 이번 주 촬영·업로드할 릴스 4개를 요일별로 기획하세요. reels_ideas와 겹쳐도 됩니다."
          if monday else "- 오늘은 월요일이 아니니 weekly_reels는 빈 배열로 두세요."),
         "- supports: 후보 공고 중 서울 강서구 소상공인·교육서비스업 1인 교습소가 신청 대상이 될 만한 것만 고르세요. 제조·수출·기술·농업·특정 업종 전용은 빼세요. 없으면 빈 배열.",
+        "- school_brief: 우리동네 학교 학사일정·가정통신문을 보고, 방학·시험·행사 시기에 맞춰 교습소가 할 일(특강 일정, 학부모 안내, 수업 시간 조정 등)을 1~4줄로.",
+        "- summary(3줄 요약)는 학교 소식·교육지원청·지역 상권·업종 트렌드·주변 과학교육을 우선으로.",
         "- top3는 카톡에 들어갈 핵심 3가지입니다. 마감 7일 이내 해당 지원사업이 있으면 1개를 넣고, 나머지는 뉴스·마케팅(월요일엔 이번 주 릴스 기획)으로.",
         "", "## 후보 기사",
     ]
@@ -117,6 +124,12 @@ def build_prompt(news: dict, yt: dict, recent_videos: list[str], today: str,
     lines.append("\n## 뜨는 과학실험 영상 (이번 주, 조회수 높은 순) - 릴스 아이디어 참고용")
     for v in yt.get("trend", []):
         lines.append(f"- id={v['id']} | {v['title']} | {v['channel']} | {v.get('views', '')}")
+    lines.append("\n## 우리동네 초등학교 학사일정 (앞으로 30일)")
+    for e in schools.get("schedule", []):
+        lines.append(f"- {e['date']} {e['event']} ({', '.join(e['schools'])})")
+    lines.append("\n## 우리동네 초등학교 공지·가정통신문 (최근 7일, 제목만)")
+    for n in schools.get("notices", []):
+        lines.append(f"- {n['date']} [{n['school']} {n['board']}] {n['title']}")
     lines.append("\n## 후보 지원사업 공고 (서울·전국, 진행 중)")
     for s in supports:
         lines.append(f"- id={s['id']} | {s['title']} | {s['field']} | {s['org']} | 신청기간 {s['period']}")

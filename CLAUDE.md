@@ -63,6 +63,11 @@
 - 지원사업: 기업마당 bizinfo 목록 HTML(키 불필요) → 서울·전국·진행 중만 → AI가 업종·지역 해당분 선택 → 마감 임박순, D-7 이내 주황 강조
 - 색감: 파랑 #1f5fbf + 주황 #f2811d (원장님이 실제 브랜드 색 코드 주면 web/app/globals.css 변경)
 
+## 3차 수정 (2026-12-09)
+- 우리동네 학교(schools.py, config.SCHOOLS 5곳): 나이스 학사일정 30일(키 불필요) + 학교 홈페이지 공지사항·가정통신문 7일(/dggb/module/board/selectBoardListAjax.do POST)
+- 분야 추가: 교육지원청(교육지원청 홈페이지는 외부 접속 막힘 → 구글 뉴스), 주변 과학교육
+- 대시보드 앞쪽: 3줄 요약 → 학교 → config.FRONT_TOPICS(교육지원청, 지역 상권, 업종 트렌드, 주변 과학교육) → 릴스·지원사업 → 나머지
+
 ## 다시 할 때 쓰는 명령 (scratchpad가 지워졌으면 다시 만들기)
 - 비밀값 읽기: 비밀값.env + web/.env.local 을 환경변수로 (값 출력 금지)
 - 배포: web 폴더에서 `vercel deploy --prod --yes --token <VERCEL_TOKEN>`

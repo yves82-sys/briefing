@@ -11,9 +11,53 @@ function sectionId(topic) {
   return "s-" + encodeURIComponent(topic).replace(/%/g, "");
 }
 
+const DEFAULT_FRONT = ["교육지원청", "지역 상권", "업종 트렌드", "주변 과학교육"];
+
+function renderSection(s) {
+  return (
+    <section key={s.topic} id={sectionId(s.topic)} className="topic">
+      <h2>
+        {s.emoji} {s.topic}
+      </h2>
+      {s.articles.length === 0 && <p className="empty">오늘은 이 분야에 쓸 만한 새 기사가 없어요.</p>}
+      {s.articles.map((a, i) => (
+        <article key={i} className="card news">
+          <h3>{a.title}</h3>
+          <div className="src">
+            {a.source} · {a.published}
+          </div>
+          <p className="body">{a.summary}</p>
+          {a.points?.length > 0 && (
+            <ul className="points">
+              {a.points.map((p, j) => (
+                <li key={j}>{p}</li>
+              ))}
+            </ul>
+          )}
+          <div className="box impact">
+            <b>원장님께 미치는 영향</b>
+            <p>{a.impact}</p>
+          </div>
+          <div className="box todo">
+            <b>오늘 해볼 일</b>
+            <p>{a.todo}</p>
+          </div>
+          <a className="link" href={a.url} target="_blank" rel="noopener noreferrer">
+            원문 보기 →
+          </a>
+        </article>
+      ))}
+    </section>
+  );
+}
+
 export default function Briefing({ b, dates }) {
   const total = (b.sections || []).reduce((n, s) => n + s.articles.length, 0);
   const m = b.marketing || {};
+  const order = b.front_topics || DEFAULT_FRONT;
+  const secs = b.sections || [];
+  const front = order.map((t) => secs.find((s) => s.topic === t)).filter(Boolean);
+  const rest = secs.filter((s) => !order.includes(s.topic));
   return (
     <main className="wrap">
       <header className="head">
@@ -31,6 +75,75 @@ export default function Briefing({ b, dates }) {
           ))}
         </ol>
       </section>
+
+      <nav className="chips">
+        {b.schools && <a href="#schools" className="chip">🏫 우리동네 학교</a>}
+        {front.map((s) => (
+          <a key={s.topic} href={`#${sectionId(s.topic)}`} className="chip">
+            {s.emoji} {s.topic} <span>{s.articles.length}</span>
+          </a>
+        ))}
+        {b.weekly_reels?.length > 0 && <a href="#weekly" className="chip">🎬 이번 주 릴스</a>}
+        {b.supports && <a href="#supports" className="chip">📋 지원사업 <span>{b.supports.length}</span></a>}
+        {rest.map((s) => (
+          <a key={s.topic} href={`#${sectionId(s.topic)}`} className="chip">
+            {s.emoji} {s.topic} <span>{s.articles.length}</span>
+          </a>
+        ))}
+        <a href="#marketing" className="chip">📣 마케팅</a>
+        <a href="#archive" className="chip">🗂 지난 브리핑</a>
+      </nav>
+
+      {b.schools && (
+        <section id="schools" className="topic">
+          <h2>
+            🏫 우리동네 학교 <small>{(b.schools.names || []).join(" · ")}</small>
+          </h2>
+          {b.schools.brief?.length > 0 && (
+            <div className="card hero">
+              <div className="label">교습소가 챙길 점</div>
+              <ul className="summary">
+                {b.schools.brief.map((t, i) => (
+                  <li key={i}>{t}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <h3 className="sub">📅 학사일정 (앞으로 30일)</h3>
+          {b.schools.schedule.length === 0 ? (
+            <p className="empty">등록된 학사일정이 없어요.</p>
+          ) : (
+            <div className="card list sched">
+              {b.schools.schedule.map((e, i) => (
+                <div key={i} className="row">
+                  <span className="date">{e.date.slice(5).replace("-", "/")}</span>
+                  <b>{e.event}</b>
+                  <span className="who">{e.schools.join(", ")}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <h3 className="sub">📄 공지·가정통신문 (최근 7일)</h3>
+          {b.schools.notices.length === 0 ? (
+            <p className="empty">최근 7일 새 글이 없어요.</p>
+          ) : (
+            <div className="card list">
+              {b.schools.notices.map((n, i) => (
+                <a key={i} href={n.url} target="_blank" rel="noopener noreferrer" className="notice">
+                  <div>
+                    <b>{n.title}</b>
+                    <div className="src">
+                      {n.school} {n.board} · {n.date.slice(5).replace("-", "/")}
+                    </div>
+                  </div>
+                </a>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {front.map(renderSection)}
 
       {b.weekly_reels?.length > 0 && (
         <section id="weekly" className="topic">
@@ -54,54 +167,6 @@ export default function Briefing({ b, dates }) {
           ))}
         </section>
       )}
-
-      <nav className="chips">
-        {b.weekly_reels?.length > 0 && <a href="#weekly" className="chip">🎬 이번 주 릴스</a>}
-        {b.supports && <a href="#supports" className="chip">📋 지원사업 <span>{b.supports.length}</span></a>}
-        {(b.sections || []).map((s) => (
-          <a key={s.topic} href={`#${sectionId(s.topic)}`} className="chip">
-            {s.emoji} {s.topic} <span>{s.articles.length}</span>
-          </a>
-        ))}
-        <a href="#marketing" className="chip">📣 마케팅</a>
-        <a href="#archive" className="chip">🗂 지난 브리핑</a>
-      </nav>
-
-      {(b.sections || []).map((s) => (
-        <section key={s.topic} id={sectionId(s.topic)} className="topic">
-          <h2>
-            {s.emoji} {s.topic}
-          </h2>
-          {s.articles.length === 0 && <p className="empty">오늘은 이 분야에 쓸 만한 새 기사가 없어요.</p>}
-          {s.articles.map((a, i) => (
-            <article key={i} className="card news">
-              <h3>{a.title}</h3>
-              <div className="src">
-                {a.source} · {a.published}
-              </div>
-              <p className="body">{a.summary}</p>
-              {a.points?.length > 0 && (
-                <ul className="points">
-                  {a.points.map((p, j) => (
-                    <li key={j}>{p}</li>
-                  ))}
-                </ul>
-              )}
-              <div className="box impact">
-                <b>원장님께 미치는 영향</b>
-                <p>{a.impact}</p>
-              </div>
-              <div className="box todo">
-                <b>오늘 해볼 일</b>
-                <p>{a.todo}</p>
-              </div>
-              <a className="link" href={a.url} target="_blank" rel="noopener noreferrer">
-                원문 보기 →
-              </a>
-            </article>
-          ))}
-        </section>
-      ))}
 
       {b.supports && (
         <section id="supports" className="topic">
@@ -127,6 +192,8 @@ export default function Briefing({ b, dates }) {
           )}
         </section>
       )}
+
+      {rest.map(renderSection)}
 
       <section id="marketing" className="topic">
         <h2>📣 마케팅</h2>

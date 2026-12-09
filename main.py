@@ -16,12 +16,13 @@ from pathlib import Path
 import collect
 import config
 import kakao
+import schools
 import store
 import summarize
 
 KST = timezone(timedelta(hours=9))
 ROOT = Path(__file__).parent
-TOPIC_EMOJI = {"지역 상권": "📍", "업종 트렌드": "🔬", "원가": "🧾", "정책·지원금": "💰",
+TOPIC_EMOJI = {"교육지원청": "🏛", "주변 과학교육": "🧪", "지역 상권": "📍", "업종 트렌드": "🔬", "원가": "🧾", "정책·지원금": "💰",
                "플랫폼": "📱", "마케팅": "📣", "업계 동향": "🏫"}
 
 
@@ -134,12 +135,19 @@ def main():
     news = collect.collect_news()
     yt = collect.collect_youtube()
     supports = collect.collect_supports(today)
+    try:
+        school = schools.collect_schools(now.replace(tzinfo=None))
+    except Exception as e:
+        school = {"schedule": [], "notices": []}
+        issues.append(f"학교 소식을 가져오지 못했어요: {type(e).__name__}")
 
     recent = [r for r in store.recent_videos() if r["date"] >= (now - timedelta(days=7)).strftime("%Y-%m-%d")] \
         if store.enabled() else []
     print("④ AI 요약 중... (몇 분 걸려요)")
-    ai = summarize.run_claude(summarize.build_prompt(news, yt, [r["id"] for r in recent], today, supports, monday))
+    ai = summarize.run_claude(summarize.build_prompt(news, yt, [r["id"] for r in recent], today, supports, monday, school))
     b = assemble(ai, news, yt, today, issues, supports)
+    b["schools"] = {**school, "brief": ai.get("school_brief", []), "names": [s["name"] for s in config.SCHOOLS]}
+    b["front_topics"] = config.FRONT_TOPICS
 
     (ROOT / "last_briefing.json").write_text(json.dumps(b, ensure_ascii=False, indent=2), encoding="utf-8")
     if store.enabled():
