@@ -2,6 +2,7 @@
 
 import json
 import os
+import time
 
 import requests
 
@@ -10,9 +11,15 @@ def _cmd(*args):
     url, token = os.environ.get("KV_REST_API_URL"), os.environ.get("KV_REST_API_TOKEN")
     if not (url and token):
         return None
-    r = requests.post(url, headers={"Authorization": f"Bearer {token}"}, json=list(args), timeout=15)
-    r.raise_for_status()
-    return r.json().get("result")
+    for attempt in range(3):  # 저장소 응답이 잠깐 늦으면 다시 시도
+        try:
+            r = requests.post(url, headers={"Authorization": f"Bearer {token}"}, json=list(args), timeout=30)
+            r.raise_for_status()
+            return r.json().get("result")
+        except requests.RequestException:
+            if attempt == 2:
+                raise
+            time.sleep(3 * (attempt + 1))
 
 
 def enabled() -> bool:

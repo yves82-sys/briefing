@@ -44,7 +44,13 @@
 - [x] Next.js 코드 작성 (web/). 로컬 npm install은 OneDrive 때문에 너무 느려서 안 함 → Vercel 서버에서 빌드
 - [x] 실제 뉴스·유튜브 수집 확인 (7분야 후보 충분, 이상한마케팅 후보 28개). 원가 분야만 5건으로 적음
 - [x] 구글 뉴스 원문 주소 변환은 보안 검사에 막혀 포기 → 구글 뉴스 링크(누르면 원문 이동) + RSS 소개글 사용
-- [ ] 원장님: 비밀값.env에 REST API 키·Claude 토큰 붙여넣기, Vercel·GitHub 로그인 승인
+- [x] 비밀값.env 채움 (KAKAO_REST_API_KEY, CLAUDE_CODE_OAUTH_TOKEN, VERCEL_TOKEN, GH_TOKEN)
+- [x] vercel login은 컴퓨터 이름(한글) 때문에 오류 → VERCEL_TOKEN으로 `vercel ... --token` 사용
+- [x] AI 요약 시험 성공 (last_briefing.json)
+- [x] Vercel 배포: https://thinkinglab-briefing.vercel.app (프로젝트 thinkinglab-briefing, 팀 yves82-5985)
+- [x] GitHub 비밀값 CLAUDE_CODE_OAUTH_TOKEN, KAKAO_REST_API_KEY / 변수 DASHBOARD_URL 등록 (gh, GH_TOKEN)
+- [x] 카카오 제품 링크 관리에 웹 도메인 등록 (원장님)
+- [ ] Upstash 연결 → vercel env pull → KV 비밀값 GitHub 등록 → 재배포 → 카톡 시험
 - [ ] AI 요약 (원장님: claude setup-token 승인)
 - [ ] 카톡 발송 (원장님: 클라이언트 시크릿 OFF)
 - [ ] Vercel 배포 + Upstash (원장님: 가입·승인·연결)

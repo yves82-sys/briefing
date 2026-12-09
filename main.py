@@ -97,7 +97,10 @@ def main():
     (ROOT / "last_briefing.json").write_text(json.dumps(b, ensure_ascii=False, indent=2), encoding="utf-8")
     if store.enabled():
         store.save_briefing(b)
-        store.save_recent_videos(recent + [{"id": v["id"], "date": today} for v in b["marketing"]["videos"]])
+        try:  # 실패해도 카톡은 보내도록
+            store.save_recent_videos(recent + [{"id": v["id"], "date": today} for v in b["marketing"]["videos"]])
+        except Exception as e:
+            print(f"  ! 최근 추천 영상 기록 실패(다음에 같은 영상이 나올 수 있어요): {type(e).__name__}")
         print("④ 저장 완료 (Upstash)")
     else:
         print("④ 저장소 연결 전이라 last_briefing.json 파일로만 저장했어요")
