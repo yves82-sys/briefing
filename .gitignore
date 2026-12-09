@@ -1,0 +1,4 @@
+# 비밀값이 들어있는 파일 - 절대 GitHub에 올리지 않기
+kakao_token.json
+.env
+__pycache__/

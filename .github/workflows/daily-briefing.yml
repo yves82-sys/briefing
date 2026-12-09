@@ -1,0 +1,49 @@
+# 매일 아침 7시쯤(한국시간) 브리핑을 만들어 카톡으로 보내는 자동 실행 설정
+name: 씽킹랩 데일리 브리핑
+
+on:
+  schedule:
+    # GitHub 시간은 UTC 기준이에요. 21:40 UTC = 한국 06:40
+    # (GitHub이 보통 몇 분~20분 늦게 실행해서 7시 전후에 도착해요)
+    - cron: "40 21 * * *"
+  workflow_dispatch: # [Run workflow] 버튼으로 바로 실행해 보기
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-briefing
+  cancel-in-progress: false
+
+jobs:
+  briefing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: 브리핑 만들고 카톡 보내기
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+          KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
+          KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_SECRET_TOKEN }}
+          DASHBOARD_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: python main.py
+
+      - name: 대시보드 저장 (GitHub Pages에 올리기)
+        if: always()
+        run: |
+          git config user.name "briefing-bot"
+          git config user.email "briefing-bot@users.noreply.github.com"
+          git add docs
+          git diff --cached --quiet || git commit -m "브리핑 $(TZ=Asia/Seoul date +%F)"
+          git push
