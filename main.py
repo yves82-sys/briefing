@@ -16,6 +16,7 @@ from pathlib import Path
 import collect
 import config
 import kakao
+import lessons
 import schools
 import store
 import summarize
@@ -52,7 +53,8 @@ def pick_supports(ai: dict, supports: list[dict], today: str) -> list[dict]:
     return sorted(out, key=lambda s: (s["dday"] is None, s["dday"] if s["dday"] is not None else 0))
 
 
-def assemble(ai: dict, news: dict, yt: dict, today: str, issues: list[str], supports: list[dict]) -> dict:
+def assemble(ai: dict, news: dict, yt: dict, today: str, issues: list[str], supports: list[dict],
+             lesson: dict) -> dict:
     sections = []
     for topic in config.NEWS_TOPICS:
         sec = next((s for s in ai["sections"] if s["topic"] == topic), {"articles": []})
@@ -83,7 +85,9 @@ def assemble(ai: dict, news: dict, yt: dict, today: str, issues: list[str], supp
         else:
             issues.append(f"오늘은 '{config.MUST_CHANNEL}' 채널 영상이 검색되지 않았어요.")
 
-    trend = {v["id"]: v for v in yt.get("trend", [])}
+    lesson_pool = {v["id"]: v for v in lesson["videos"]}
+    refs = [{**lesson_pool[x["id"]], "point": x["point"]} for x in ai.get("lesson_refs", []) if x["id"] in lesson_pool]
+    trend = {**{v["id"]: v for v in yt.get("trend", [])}, **lesson_pool}
     ideas = []
     for x in ai.get("reels_ideas", []):
         ref = trend.get(x.get("ref_id", ""))
@@ -94,6 +98,7 @@ def assemble(ai: dict, news: dict, yt: dict, today: str, issues: list[str], supp
         "title": config.BRIEFING_NAME,
         "top3": ai["top3"],
         "summary": ai["summary"],
+        "lessons": {**lessons.public_view(lesson), "refs": refs, "insta_words": ai.get("insta_words", [])},
         "sections": sections,
         "supports": pick_supports(ai, supports, today),
         "marketing": {"tip": ai["tip"], "reels_ideas": ideas, "videos": videos[:3],
@@ -139,6 +144,14 @@ def main():
         school = {"schedule": [], "notices": []}
         issues.append(f"학교 소식을 가져오지 못했어요: {type(e).__name__}")
 
+    try:
+        lesson = lessons.collect_lessons(today)
+    except Exception as e:
+        lesson = {"current": None, "next": None, "videos": []}
+        issues.append(f"수업계획안을 읽지 못했어요: {type(e).__name__}")
+    if not lesson["next"]:
+        issues.append("다음 수업계획안이 없어요. 새 달 계획안을 넣어 주세요.")
+
     recent = [r for r in store.recent_videos() if r["date"] >= (now - timedelta(days=7)).strftime("%Y-%m-%d")] \
         if store.enabled() else []
     try:
@@ -148,8 +161,8 @@ def main():
         recent_reels = []
         issues.append(f"지난 릴스 아이디어를 읽지 못해 소재가 겹칠 수 있어요: {type(e).__name__}")
     print("④ AI 요약 중... (몇 분 걸려요)")
-    ai = summarize.run_claude(summarize.build_prompt(news, yt, [r["id"] for r in recent], today, supports, school, recent_reels))
-    b = assemble(ai, news, yt, today, issues, supports)
+    ai = summarize.run_claude(summarize.build_prompt(news, yt, [r["id"] for r in recent], today, supports, school, recent_reels, lesson))
+    b = assemble(ai, news, yt, today, issues, supports, lesson)
     b["schools"] = {**school, "brief": ai.get("school_brief", []), "names": [s["name"] for s in config.SCHOOLS]}
     b["front_topics"] = config.FRONT_TOPICS
     b["marketing_todo"] = ai.get("marketing_todo", [])

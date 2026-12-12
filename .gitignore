@@ -1,6 +1,7 @@
 # 비밀값 (절대 올리지 않기)
 비밀값.env
 kakao_token.json
+수업계획/
 .env
 .env*.local
 

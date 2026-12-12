@@ -139,7 +139,7 @@ def _text(node) -> str:
     return "".join(r.get("text", "") for r in node.get("runs", []))
 
 
-def search_youtube(query: str, limit: int = 15, this_week: bool = False) -> list[dict]:
+def search_youtube(query: str, limit: int = 15, this_week: bool = False, shorts: bool = False) -> list[dict]:
     url = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(query)
     if this_week:
         url += "&sp=EgIIAw%253D%253D"  # 이번 주에 올라온 영상만
@@ -165,6 +165,20 @@ def search_youtube(query: str, limit: int = 15, this_week: bool = False) -> list
                     "views": _text(v.get("viewCountText")),
                     "url": f"https://www.youtube.com/watch?v={v['videoId']}",
                 })
+                return
+            s = o.get("shortsLockupViewModel") if shorts else None
+            if s:
+                vid = (((s.get("onTap") or {}).get("innertubeCommand") or {}).get("reelWatchEndpoint") or {}).get("videoId")
+                meta = s.get("overlayMetadata") or {}
+                if vid:
+                    out.append({
+                        "id": vid,
+                        "title": (meta.get("primaryText") or {}).get("content", ""),
+                        "channel": "쇼츠",
+                        "published": "",
+                        "views": (meta.get("secondaryText") or {}).get("content", "") or _short_views(s.get("accessibilityText", "")),
+                        "url": f"https://www.youtube.com/shorts/{vid}",
+                    })
                 return
             for x in o.values():
                 walk(x)
@@ -201,6 +215,12 @@ def collect_youtube() -> dict:
     trend.sort(key=lambda v: _views(v.get("views", "")), reverse=True)
     print(f"  - 일반 후보 {len(general)}개, '{config.MUST_CHANNEL}' 후보 {len(must)}개, 뜨는 과학실험 {len(trend)}개")
     return {"general": general[:30], "must": must[:20], "trend": trend[:20]}
+
+
+def _short_views(t: str) -> str:
+    """쇼츠 설명글 '제목, 조회수 12만회 - Shorts 동영상 재생' 에서 조회수만"""
+    m = re.search(r"조회수 [\d.,]+\s*[천만억]?\s*회", t or "")
+    return m.group(0) if m else ""
 
 
 def _views(t: str) -> int:

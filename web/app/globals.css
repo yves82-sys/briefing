@@ -117,6 +117,8 @@ a { color: inherit; text-decoration: none; }
 .todo-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .todo-item:last-child { border-bottom: 0; padding-bottom: 0; }
 .check { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--orange); color: var(--orange); font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+.lesson-week + .lesson-week { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.insta { margin-top: 8px; }
 .sched .row { display: flex; align-items: baseline; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .sched .row:last-child { border-bottom: 0; }
 .sched .date { flex: none; min-width: 46px; color: var(--orange); font-weight: 700; font-size: 14px; }

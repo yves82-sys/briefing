@@ -11,6 +11,23 @@ function sectionId(topic) {
   return "s-" + encodeURIComponent(topic).replace(/%/g, "");
 }
 
+const md = (d) => d.slice(5).replace("-", "/");
+
+function LessonWeek({ label, w }) {
+  return (
+    <div className="lesson-week">
+      <div className="label">
+        {label} {md(w.start)}~{md(w.end)}
+      </div>
+      {w.lessons.map((l, i) => (
+        <div key={i}>
+          <b>{l.title}</b> <span className="src">{l.grade}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const DEFAULT_FRONT = ["교육지원청", "지역 상권", "업종 트렌드", "주변 과학교육"];
 
 function renderSection(s) {
@@ -100,6 +117,7 @@ export default function Briefing({ b, dates }) {
 
       <nav className="chips">
         {b.marketing_todo?.length > 0 && <a href="#todo" className="chip">✅ 오늘 할 일</a>}
+        {b.lessons && <a href="#lessons" className="chip">📚 수업 레퍼런스</a>}
         {m.reels_ideas?.length > 0 && <a href="#reels" className="chip">🎬 릴스 아이디어</a>}
         {b.schools && <a href="#schools" className="chip">🏫 우리 학생들 학교</a>}
         {front.map((s) => (
@@ -117,10 +135,37 @@ export default function Briefing({ b, dates }) {
         <a href="#archive" className="chip">🗂 지난 브리핑</a>
       </nav>
 
+      {b.lessons && (
+        <section id="lessons" className="topic">
+          <h2>📚 수업 맞춤 레퍼런스</h2>
+          {(b.lessons.current || b.lessons.next) && (
+            <div className="card">
+              {b.lessons.current && <LessonWeek label="이번 수업" w={b.lessons.current} />}
+              {b.lessons.next && <LessonWeek label="다음 수업" w={b.lessons.next} />}
+            </div>
+          )}
+          {!b.lessons.next && <p className="empty">다음 수업계획안이 아직 없어요. 새 달 계획안을 넣어 주세요.</p>}
+          {b.lessons.refs.map((v) => (
+            <a key={v.id} className="card video" href={v.url} target="_blank" rel="noopener noreferrer">
+              <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" loading="lazy" />
+              <div>
+                <div className="label orange">{v.lesson}</div>
+                <div className="vt">{v.title}</div>
+                <div className="src">{[v.channel, v.views].filter(Boolean).join(" · ")}</div>
+                <div className="why">{v.point}</div>
+              </div>
+            </a>
+          ))}
+          {b.lessons.insta_words?.length > 0 && (
+            <p className="hint insta">인스타에서 찾아볼 검색어: {b.lessons.insta_words.join(", ")}</p>
+          )}
+        </section>
+      )}
+
       {m.reels_ideas?.length > 0 && (
         <section id="reels" className="topic">
           <h2>🎬 오늘의 릴스 아이디어 {m.reels_ideas.length}개</h2>
-          <p className="hint">요즘 뜨는 과학실험 영상을 참고했어요</p>
+          <p className="hint">{b.lessons?.current || b.lessons?.next ? "수업계획안에 맞춰 뽑았어요" : "요즘 뜨는 과학실험 영상을 참고했어요"}</p>
           {m.reels_ideas.map((r, i) => (
             <div key={i} className="card idea">
               <div className="num">{i + 1}</div>

@@ -78,6 +78,12 @@
 - 카톡 2통: ① 핵심 3가지 ② 릴스 아이디어 3개 (리스트 템플릿이 한 통에 3줄까지라 나눔)
 - 작업 폴더: C:\Users\yves8\브리핑봇
 
+## 6차 수정 (2026-12-12) 수업계획안 연동
+- lessons.py: 수업계획/YYYY-MM.json (git 제외) → `python lessons.py 2026-12` 로 Upstash `lessons:YYYY-MM`에 저장. 봇은 Upstash에서 읽음
+- **매달 원장님이 계획안 이미지를 채팅에 올리면** 같은 형식 JSON으로 만들고 위 명령 실행. queries=유튜브 검색어, match=제목에 있어야 할 낱말(엉뚱한 영상 거르기). 검색어는 꼭 시험해 볼 것 (예: "꼬막 해부"는 요리 영상만 나옴 → "조개 해부")
+- 대시보드 "수업 맞춤 레퍼런스"(lesson_refs, insta_words) → 릴스 3개(수업계획안 기준)
+- 네이버는 Claude 브라우저에서 접속 막힘 → 플레이스 소식 자동 읽기 안 함
+
 ## 다시 할 때 쓰는 명령 (scratchpad가 지워졌으면 다시 만들기)
 - 비밀값 읽기: 비밀값.env + web/.env.local 을 환경변수로 (값 출력 금지)
 - 배포: web 폴더에서 `vercel deploy --prod --yes --token <VERCEL_TOKEN>`
