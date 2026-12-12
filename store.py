@@ -41,6 +41,16 @@ def save_briefing(b: dict) -> None:
     _cmd("ZADD", "briefing:dates", int(d.replace("-", "")), d)
 
 
+def recent_reels(dates: list[str]) -> list[str]:
+    """지난 브리핑들에 나온 릴스 아이디어 제목 (같은 소재가 반복되지 않게)."""
+    out = []
+    for d in dates:
+        v = get(f"briefing:{d}")
+        if v:
+            out += [r["title"] for r in json.loads(v).get("marketing", {}).get("reels_ideas", [])]
+    return out
+
+
 def recent_videos() -> list[dict]:
     v = get("youtube:recent")
     return json.loads(v) if v else []

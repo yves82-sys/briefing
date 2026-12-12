@@ -57,27 +57,19 @@ SCHEMA = {
             "items": {"type": "string"},
         },
         "reels_ideas": {
-            "type": "array", "minItems": 5, "maxItems": 5,
+            "type": "array", "minItems": 3, "maxItems": 3,
             "description": "요즘 뜨는 과학실험 영상을 참고해 씽킹랩 수업에서 찍을 수 있는 릴스 아이디어",
             "items": {"type": "object", "properties": {
                 "title": {"type": "string"},
                 "hook": {"type": "string", "description": "첫 3초 자막/장면"},
-                "how": {"type": "string", "description": "수업 중 촬영 방법 (아이 얼굴 노출 없이)"},
+                "how": {"type": "string", "description": "어떤 실험이고 왜 눈길을 끄는지, 준비물과 주의점 2~3문장"},
+                "shots": {"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 5,
+                          "description": "찍는 장면 순서 (손·현미경 화면 위주, 아이 얼굴 없이)"},
+                "caption": {"type": "string", "description": "올릴 때 그대로 복사해 쓸 글"},
+                "hashtags": {"type": "array", "items": {"type": "string"}, "maxItems": 8},
                 "class_link": {"type": "string", "description": "어떤 수업과 연결되는지"},
                 "ref_id": {"type": "string", "description": "참고한 뜨는 영상 id. 없으면 빈 문자열"},
-            }, "required": ["title", "hook", "how", "class_link", "ref_id"]},
-        },
-        "weekly_reels": {
-            "type": "array", "maxItems": 4,
-            "description": "월요일에만 4개, 다른 요일은 빈 배열",
-            "items": {"type": "object", "properties": {
-                "day": {"type": "string", "description": "촬영·업로드 요일 예: 화 촬영 / 수 업로드"},
-                "title": {"type": "string"},
-                "concept": {"type": "string"},
-                "shots": {"type": "array", "items": {"type": "string"}, "minItems": 3, "maxItems": 5},
-                "caption": {"type": "string", "description": "올릴 때 쓸 글"},
-                "hashtags": {"type": "array", "items": {"type": "string"}, "maxItems": 8},
-            }, "required": ["day", "title", "concept", "shots", "caption", "hashtags"]},
+            }, "required": ["title", "hook", "how", "shots", "caption", "hashtags", "class_link", "ref_id"]},
         },
         "supports": {
             "type": "array", "maxItems": 8,
@@ -95,15 +87,15 @@ SCHEMA = {
             }, "required": ["id", "reason"]},
         },
     },
-    "required": ["top3", "summary", "sections", "tip", "videos", "reels_ideas", "weekly_reels", "supports",
+    "required": ["top3", "summary", "sections", "tip", "videos", "reels_ideas", "supports",
                  "school_brief", "marketing_todo"],
 }
 
 
 def build_prompt(news: dict, yt: dict, recent_videos: list[str], today: str,
-                 supports: list[dict], monday: bool, schools: dict) -> str:
+                 supports: list[dict], schools: dict, recent_reels: list[str]) -> str:
     lines = [
-        f"오늘은 {today}{' (월요일)' if monday else ''}입니다. 아래 가게 원장님을 위한 아침 브리핑을 만들어 주세요.",
+        f"오늘은 {today}입니다. 아래 가게 원장님을 위한 아침 브리핑을 만들어 주세요.",
         "", "## 가게 정보", config.SHOP_PROFILE.strip(), "",
         "## 규칙",
         "- 반드시 아래 후보 기사·후보 영상 중에서만 고르세요. id는 그대로 쓰세요.",
@@ -115,16 +107,16 @@ def build_prompt(news: dict, yt: dict, recent_videos: list[str], today: str,
         f"- 추천 영상 3개 중 최소 1개는 '{config.MUST_CHANNEL}' 채널 후보에서, 오늘 고민·시기에 가장 맞는 것으로 고르세요.",
         f"- 최근 7일 안에 추천한 영상은 피하세요: {', '.join(recent_videos) or '없음'}",
         "- 마케팅 팁은 오늘 바로 따라 할 수 있는 단계로 쓰세요.",
-        "- reels_ideas 5개: '뜨는 과학실험 영상' 후보를 참고해, 정원 4명 해부·현미경·생명과학 실험 수업 중 원장님이 혼자 찍을 수 있는 것으로. 아이 얼굴은 나오지 않게.",
-        ("- 오늘은 월요일이니 weekly_reels에 이번 주 촬영·업로드할 릴스 4개를 요일별로 기획하세요. reels_ideas와 겹쳐도 됩니다."
-         if monday else "- 오늘은 월요일이 아니니 weekly_reels는 빈 배열로 두세요."),
+        "- reels_ideas 3개: '뜨는 과학실험 영상' 후보를 참고해, 정원 4명 해부·현미경·생명과학 실험 수업 중 원장님이 혼자 찍을 수 있는 것으로. 아이 얼굴은 나오지 않게. "
+        "초등학생에게 안전하고 교습소에서 구할 수 있는 재료로, 세 개의 소재가 서로 다르게.",
+        f"- 최근 7일 안에 낸 릴스 아이디어와 같은 소재·실험은 피하세요: {' / '.join(recent_reels) or '없음'}",
         "- supports: 후보 공고 중 서울 강서구 소상공인·교육서비스업 1인 교습소가 신청 대상이 될 만한 것만 고르세요. 제조·수출·기술·농업·특정 업종 전용은 빼세요. 없으면 빈 배열.",
         "- marketing_todo: 원장님이 오늘 꼭 할 마케팅 3가지. 오늘 학교 일정(방학·시험·행사), 오늘 뉴스, 마케팅 팁, 릴스 아이디어와 연결하고, "
         "블로그·플레이스·인스타·학부모 안내 등 채널을 나눠서, 1인 운영이라 합쳐 30분 안에 끝나게. 바로 쓸 수 있는 예시 문구를 넣으세요.",
         "- 학교 소식은 '수업 듣는 학생들의 학교'입니다. 이 학교 학부모가 곧 우리 고객이에요.",
         "- school_brief: 우리동네 학교 학사일정·가정통신문을 보고, 방학·시험·행사 시기에 맞춰 교습소가 할 일(특강 일정, 학부모 안내, 수업 시간 조정 등)을 1~4줄로.",
         "- summary(3줄 요약)는 학교 소식·교육지원청·지역 상권·업종 트렌드·주변 과학교육을 우선으로.",
-        "- top3는 카톡에 들어갈 핵심 3가지입니다. 마감 7일 이내 해당 지원사업이 있으면 1개를 넣고, 나머지는 뉴스·마케팅(월요일엔 이번 주 릴스 기획)으로.",
+        "- top3는 카톡에 들어갈 핵심 3가지입니다. 마감 7일 이내 해당 지원사업이 있으면 1개를 넣고, 나머지는 뉴스·마케팅으로. 릴스 아이디어는 따로 보내니 넣지 마세요.",
         "", "## 후보 기사",
     ]
     for topic, arts in news.items():

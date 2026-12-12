@@ -94,7 +94,6 @@ def assemble(ai: dict, news: dict, yt: dict, today: str, issues: list[str], supp
         "title": config.BRIEFING_NAME,
         "top3": ai["top3"],
         "summary": ai["summary"],
-        "weekly_reels": ai.get("weekly_reels", []),
         "sections": sections,
         "supports": pick_supports(ai, supports, today),
         "marketing": {"tip": ai["tip"], "reels_ideas": ideas, "videos": videos[:3],
@@ -131,7 +130,6 @@ def main():
     today = now.strftime("%Y-%m-%d")
     issues: list[str] = []
 
-    monday = now.weekday() == 0 or "--monday" in sys.argv
     news = collect.collect_news()
     yt = collect.collect_youtube()
     supports = collect.collect_supports(today)
@@ -143,8 +141,14 @@ def main():
 
     recent = [r for r in store.recent_videos() if r["date"] >= (now - timedelta(days=7)).strftime("%Y-%m-%d")] \
         if store.enabled() else []
+    try:
+        past = [(now - timedelta(days=i)).strftime("%Y-%m-%d") for i in range(1, 8)]
+        recent_reels = store.recent_reels(past) if store.enabled() else []
+    except Exception as e:
+        recent_reels = []
+        issues.append(f"지난 릴스 아이디어를 읽지 못해 소재가 겹칠 수 있어요: {type(e).__name__}")
     print("④ AI 요약 중... (몇 분 걸려요)")
-    ai = summarize.run_claude(summarize.build_prompt(news, yt, [r["id"] for r in recent], today, supports, monday, school))
+    ai = summarize.run_claude(summarize.build_prompt(news, yt, [r["id"] for r in recent], today, supports, school, recent_reels))
     b = assemble(ai, news, yt, today, issues, supports)
     b["schools"] = {**school, "brief": ai.get("school_brief", []), "names": [s["name"] for s in config.SCHOOLS]}
     b["front_topics"] = config.FRONT_TOPICS
@@ -168,7 +172,7 @@ def main():
         wait_until_send_time()
         d = now
         title = f"☀️ {config.BRIEFING_NAME} {d.month}/{d.day}({'월화수목금토일'[d.weekday()]})"
-        kakao.send_briefing(title, b["top3"], f"{base}/d/{today}")
+        kakao.send_briefing(title, b["top3"], b["marketing"]["reels_ideas"], f"{base}/d/{today}")
     if issues:
         print("문제 목록:", *issues, sep="\n  - ")
 
